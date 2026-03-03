@@ -1,0 +1,16 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+
+if [[ ! -d ".venv" ]]; then
+  echo "ERRORE: venv non trovato. Esegui './make-django' per creare l'ambiente virtuale e installare i pacchetti."
+  exit 1
+fi
+
+if [[ ! -f "src/manage.py" ]]; then
+  echo "ERRORE: progetto Django non trovato in ./src (manca src/manage.py). Esegui './make-django' prima."
+  exit 1
+fi
+
+source .venv/bin/activate
+
+exec python src/manage.py runserver

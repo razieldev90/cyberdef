@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Landing Page</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height: 1.5;
+      color: #111;
+      background: #fafafa;
+    }
+    .container {
+      width: min(1100px, 92vw);
+      margin: 0 auto;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      background: rgba(250,250,250,.9);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #eaeaea;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+    }
+    .brand {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-weight: 800;
+      letter-spacing: .2px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .dot {
+      width: 12px; height: 12px; border-radius: 999px;
+      background: #111;
+    }
+    .nav a {
+      text-decoration: none;
+      color: #333;
+      font-weight: 600;
+      margin-left: 14px;
+    }
+    .nav a:hover { text-decoration: underline; }
+
+    .hero {
+      padding: 64px 0 34px;
+      background: radial-gradient(900px 400px at 20% 10%, #e8f0ff 0%, transparent 60%),
+                  radial-gradient(700px 300px at 80% 0%, #ffe9ef 0%, transparent 55%);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 32px;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(32px, 4vw, 52px);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      margin: 0 0 22px;
+      font-size: 18px;
+      color: #333;
+      max-width: 58ch;
+    }
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid #111;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .06s ease, opacity .15s ease;
+      user-select: none;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { background: #111; color: #fff; }
+    .btn.ghost { background: transparent; color: #111; }
+    .meta {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #555;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #eaeaea;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.04);
+    }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .card p { margin: 0; color: #444; font-size: 14px; }
+    .stack { display: grid; gap: 12px; }
+
+    section.features { padding: 34px 0 54px; }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 900px) {
+      .features-grid { grid-template-columns: 1fr; }
+    }
+    .feature {
+      background: #fff;
+      border: 1px solid #eaeaea;
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .kicker {
+      font-size: 12px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: #666;
+      font-weight: 800;
+    }
+    .feature h4 { margin: 6px 0 8px; font-size: 18px; }
+    .feature p { margin: 0; color: #444; }
+
+    footer {
+      border-top: 1px solid #eaeaea;
+      padding: 24px 0;
+      color: #666;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    /* Simple modal */
+    dialog {
+      width: min(520px, 92vw);
+      border: 1px solid #eaeaea;
+      border-radius: 16px;
+      padding: 0;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.45); }
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+    }
+    .modal-body { padding: 16px; background: #fff; }
+    .modal-body label { display:block; font-size: 13px; color: #444; margin: 10px 0 6px; }
+    .modal-body input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #ddd;
+      outline: none;
+      font-size: 15px;
+    }
+    .modal-body input:focus { border-color: #111; }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      padding: 14px 16px;
+      border-top: 1px solid #eee;
+      background: #fff;
+    }
+    .x {
+      border: 0;
+      background: transparent;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 10px;
+    }
+    .x:hover { background: #f3f3f3; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <span class="dot" aria-hidden="true"></span>
+        <span>SimpleLanding</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#contact">Contact</a>
+        <a href="#" id="openModalLink">Get updates</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <h1>Launch your idea with a clean, simple landing page.</h1>
+          <p class="lead">
+            A lightweight template you can edit in minutes: hero, features, and a small contact modal.
+            Perfect for a project, portfolio, or product preview.
+          </p>
+
+          <div class="cta-row">
+            <a class="btn primary" href="#features">See features</a>
+            <button class="btn ghost" id="openModalBtn" type="button">Get updates</button>
+          </div>
+
+          <p class="meta">No frameworks • One file • Mobile friendly</p>
+        </div>
+
+        <aside class="card" id="contact">
+          <div class="stack">
+            <div>
+              <h3>Quick info</h3>
+              <p>Replace this text with your value proposition and social proof.</p>
+            </div>
+            <div>
+              <h3>Use cases</h3>
+              <p>Portfolio • SaaS preview • Event page • Course signup</p>
+            </div>
+            <div>
+              <h3>Next step</h3>
+              <p>Hook this form to your backend (Django, Node, etc.) when ready.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="container">
+        <div class="kicker">Features</div>
+        <h2 style="margin:8px 0 14px; font-size:28px; letter-spacing:-0.01em;">Everything you need to start</h2>
+
+        <div class="features-grid">
+          <div class="feature">
+            <div class="kicker">Fast</div>
+            <h4>Single-file template</h4>
+            <p>Edit the copy, change the brand, and ship. No build tools required.</p>
+          </div>
+          <div class="feature">
+            <div class="kicker">Responsive</div>
+            <h4>Looks good on mobile</h4>
+            <p>Grid layout collapses cleanly for smaller screens.</p>
+          </div>
+          <div class="feature">
+            <div class="kicker">Practical</div>
+            <h4>Modal signup</h4>
+            <p>Built-in email capture UI you can connect to a backend later.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <span>© <span id="year"></span> SimpleLanding</span>
+        <span>Made with plain HTML/CSS/JS</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal -->
+  <dialog id="signupModal" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <strong id="modalTitle">Get updates</strong>
+      <button class="x" type="button" id="closeModalBtn" aria-label="Close">×</button>
+    </div>
+
+    <form class="modal-body" id="signupForm" method="dialog">
+      <p style="margin:0; color:#444;">
+        Drop your email and I’ll notify you when there’s something new.
+      </p>
+
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" placeholder="you@example.com" required />
+
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" id="cancelBtn">Cancel</button>
+        <button class="btn primary" type="submit">Submit</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const modal = document.getElementById("signupModal");
+    const openModalBtn = document.getElementById("openModalBtn");
+    const openModalLink = document.getElementById("openModalLink");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const signupForm = document.getElementById("signupForm");
+    const year = document.getElementById("year");
+
+    year.textContent = new Date().getFullYear();
+
+    function openModal(e) {
+      if (e) e.preventDefault();
+      if (typeof modal.showModal === "function") modal.showModal();
+      else alert("Your browser doesn't support <dialog>. Use a modern browser.");
+    }
+    function closeModal() {
+      if (modal.open) modal.close();
+    }
+
+    openModalBtn.addEventListener("click", openModal);
+    openModalLink.addEventListener("click", openModal);
+    closeModalBtn.addEventListener("click", closeModal);
+    cancelBtn.addEventListener("click", closeModal);
+
+    signupForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      if (!email) return;
+
+      // TODO: send to your backend later (fetch/axios).
+      alert("Thanks! We saved: " + email);
+
+      signupForm.reset();
+      closeModal();
+    });
+  </script>
+</body>
+</html>

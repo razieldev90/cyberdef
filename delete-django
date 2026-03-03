@@ -1,0 +1,4 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+
+rm -rf src .venv assets db.sqlite3 cdn

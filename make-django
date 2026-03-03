@@ -1,0 +1,264 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+
+
+if [[ ! -d ".venv" ]]; then
+  python3 -m venv .venv
+  source .venv/bin/activate
+  python -m pip install --upgrade pip
+  python -m pip install django Pillow django-debug-toolbar djangorestframework
+  deactivate
+else
+  echo "A .venv already exists."
+  read -r "answer?Do you want to recreate it? This will delete the existing .venv and all installed packages. (y/n) "
+  if [[ "$answer" == "y" || "$answer" == "Y" || "$answer" == "" ]]; then
+    rm -rf .venv
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install django Pillow django-debug-toolbar djangorestframework
+    deactivate
+  else
+    echo "Keeping existing .venv."
+  fi
+fi
+
+source .venv/bin/activate
+
+echo "OK: venv attiva e pacchetti installati."
+
+mkdir -p src
+mkdir -p assets/{scss,js,images}
+mkdir -p assets/static/{css,js,images}
+touch assets/static/css/styles.css
+touch assets/static/js/scripts.js
+touch assets/scss/styles.scss
+
+if [[ -f "src/manage.py" || -d "src/core" ]]; then
+  echo "Django project already seems initialized in ./src. Skipping startproject."
+else
+  if [[ -d "src" ]] && [[ -n "$(ls -A src 2>/dev/null)" ]]; then
+    echo "ERROR: ./src exists and is not empty; cannot run: django-admin startproject core src"
+    echo "Move/delete ./src or empty it, then rerun."
+    exit 1
+  fi
+  django-admin startproject core src
+fi
+
+#check if sass is installed
+if ! command -v sass &> /dev/null; then
+  echo "Sass non è installato. Installalo con 'npm install -g sass' o 'yarn global add sass'."
+  exit 1
+else
+  echo "Sass è installato. Compilazione SCSS in CSS..."
+  sass assets/scss/styles.scss assets/static/css/styles.css
+fi
+
+mkdir -p src/templates
+touch src/templates/base.html
+# Make a base.html temeplate with a simple navbar
+cat > src/templates/base.html <<EOL
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}My Django Site{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+    <nav>
+        <ul>
+            <li><a href="{% url 'home' %}">Home</a></li>
+            <li><a href="{% url 'about' %}">About</a></li>
+            <li><a href="{% url 'contact' %}">Contact</a></li>
+            <li><a href="{% url 'services' %}">Services</a></li>
+            <li><a href="{% url 'portfolio' %}">Portfolio</a></li>
+        </ul>
+    </nav>
+    <div class="content">
+        {% block content %}{% endblock %}
+    </div>
+    <script src="{% static 'js/scripts.js' %}"></script>
+</body>
+</html>
+EOL 
+
+
+if [[ -f "src/core/settings.py" && ! -d "src/core/settings" ]]; then
+  mkdir -p src/core/settings
+  mv src/core/settings.py src/core/settings/base.py
+  echo "from .base import *" > src/core/settings/__init__.py
+fi
+
+if [[ -f "src/core/settings/base.py" ]]; then
+  # BASE_DIR: repo root
+  sed -i '' -E \
+    's|^BASE_DIR = .*$|BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent|' \
+    src/core/settings/base.py
+
+  # Templates directory
+  if ! grep -q "BASE_DIR / 'src' / 'templates'" src/core/settings/base.py; then
+    sed -i '' -E \
+      "s|'DIRS': \[\],|'DIRS': \[BASE_DIR / 'src' / 'templates'\],|" \
+      src/core/settings/base.py
+  fi
+
+  # Static + media settings (needed before collectstatic)
+  if ! grep -q "^STATIC_ROOT" src/core/settings/base.py; then
+    sed -i '' -E \
+      "s|^STATIC_URL = 'static/'$|STATIC_URL = 'static/'\nSTATIC_ROOT = BASE_DIR / 'cdn' / 'staticfiles'\nSTATICFILES_DIRS = [BASE_DIR / 'assets' / 'static']|" \
+      src/core/settings/base.py
+  fi
+  if ! grep -q "^MEDIA_URL" src/core/settings/base.py; then
+    printf "\nMEDIA_URL = 'media/'\nMEDIA_ROOT = BASE_DIR / 'cdn' / 'media'\n" >> src/core/settings/base.py
+  fi
+fi
+
+# collectstatic assets (STATIC_ROOT must be set)
+python src/manage.py collectstatic --noinput --clear
+
+# Verify Django is installed and show version
+python -m django --version
+
+# Final check to ensure manage.py exists
+if [[ ! -f "src/manage.py" ]]; then
+  echo "ERROR: src/manage.py not found after setup. Please check for errors during django-admin startproject."
+  exit 1
+fi
+
+# Create pages app + templates
+if [[ ! -d "src/pages" ]]; then
+  cd src
+  python manage.py startapp pages 
+  cd ..
+  touch src/pages/urls.py
+  mkdir -p src/templates/pages
+
+  cat > src/pages/views.py <<EOL
+from django.views.generic import TemplateView
+
+class HomePageView(TemplateView):
+    template_name = "pages/home.html"
+
+class AboutPageView(TemplateView):
+    template_name = "pages/about.html"
+
+class ContactPageView(TemplateView):  
+    template_name = "pages/contact.html"
+
+class ServicesPageView(TemplateView):
+    template_name = "pages/services.html"
+
+class PortfolioPageView(TemplateView):
+    template_name = "pages/portfolio.html"
+EOL
+
+# Urls for pages app
+  cat > src/pages/urls.py <<EOL
+from django.urls import path
+from .views import HomePageView, AboutPageView, ContactPageView, ServicesPageView, PortfolioPageView
+
+urlpatterns = [
+    path('', HomePageView.as_view(), name='home'),
+    path('about/', AboutPageView.as_view(), name='about'),
+    path('contact/', ContactPageView.as_view(), name='contact'),
+    path('services/', ServicesPageView.as_view(), name='services'),
+    path('portfolio/', PortfolioPageView.as_view(), name='portfolio'),
+]
+EOL
+
+# Add pages app to INSTALLED_APPS if not already there
+  if [[ -f "src/core/settings/base.py" ]] && ! grep -q "'pages'," src/core/settings/base.py; then
+    sed -i '' "/'django.contrib.staticfiles',/a\\
+    'pages'," src/core/settings/base.py
+  fi
+
+  # Core urls: include pages + serve media in DEBUG
+  cat > src/core/urls.py <<'EOL'
+from django.contrib import admin
+from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', include('pages.urls')),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+EOL
+
+  # Templates for pages app
+  cat > src/templates/pages/home.html <<EOL
+{% extends "base.html" %}
+{% block title %}Home - My Django Site{% endblock %}
+
+{% block content %}
+<h1>Welcome to the Home Page</h1>
+<p>This is the home page of our Django site.</p>
+{% endblock %}
+EOL
+  cat > src/templates/pages/about.html <<EOL
+{% extends "base.html" %}
+{% block title %}About - My Django Site{% endblock %}
+
+{% block content %}
+<h1>About Us</h1>
+<p>This is the about page of our Django site.</p>
+{% endblock %}
+EOL
+  cat > src/templates/pages/contact.html <<EOL
+{% extends "base.html" %}
+{% block title %}Contact - My Django Site{% endblock %} 
+
+{% block content %}
+<h1>Contact Us</h1>
+<p>This is the contact page of our Django site.</p>
+{% endblock %}
+EOL
+  cat > src/templates/pages/services.html <<EOL
+{% extends "base.html" %}
+{% block title %}Services - My Django Site{% endblock %}  
+
+{% block content %}
+<h1>Our Services</h1>
+<p>This is the services page of our Django site.</p>
+{% endblock %}
+EOL
+  cat > src/templates/pages/portfolio.html <<EOL
+{% extends "base.html" %}
+{% block title %}Portfolio - My Django Site{% endblock %} 
+
+{% block content %}
+<h1>Our Portfolio</h1>
+<p>This is the portfolio page of our Django site.</p>
+{% endblock %}
+EOL
+fi
+
+# Create accounts app (skeleton only)
+if [[ ! -d "src/accounts" ]]; then
+  cd src
+  python manage.py startapp accounts
+  cd ..
+  mkdir -p src/templates/accounts
+  touch src/templates/accounts/login.html
+  touch src/templates/accounts/signup.html
+  touch src/templates/accounts/profile.html
+  touch src/templates/accounts/logout.html
+  touch src/templates/accounts/password_change.html
+  touch src/templates/accounts/password_change_done.html
+  touch src/templates/accounts/password_reset.html
+  touch src/templates/accounts/password_reset_done.html
+  touch src/templates/accounts/password_reset_confirm.html
+  touch src/templates/accounts/password_reset_complete.html
+fi
+
+# Deactivate venv after setup
+deactivate
+
+echo "Django project setup complete. You can now run './run-django' to start the development server."
+

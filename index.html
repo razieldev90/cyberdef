@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Cyberdef | Wazuh SIEM, Proxmox, Ubuntu 24.04, NIS2 Readiness</title>
+  <meta name="description" content="Cyberdef ingegnerizza piattaforme di sicurezza operative: Wazuh SIEM, hardening Proxmox/Ubuntu 24.04, SOC engineering e NIS2 readiness. Valutazione NIS2 gratuita + sizing Wazuh." />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Cyberdef | Security Platform Engineering" />
+  <meta property="og:description" content="Wazuh SIEM • Proxmox & Ubuntu 24.04 hardening • SOC engineering • NIS2 readiness. Valutazione NIS2 gratuita + sizing Wazuh." />
+  <meta property="og:type" content="website" />
+  <!-- <meta property="og:url" content="https://cyberdef.example/" /> -->
+  <!-- <meta property="og:image" content="https://cyberdef.example/og-image.png" /> -->
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Favicon inline -->
+  <link rel="icon" type="image/svg+xml"
+        href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="%2338bdf8"/><stop offset="1" stop-color="%2322c55e"/></linearGradient></defs><rect x="6" y="6" width="52" height="52" rx="16" fill="url(%23g)"/><path d="M32 16l16 7v12c0 10-7 18-16 21C23 53 16 45 16 35V23l16-7z" fill="%230b1220" opacity=".92"/></svg>' />
+
+  <style>
+    :root { color-scheme: dark; scroll-behavior: smooth; }
+    * { box-sizing: border-box; }
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      line-height:1.5;
+      background:#0b1220;
+      color:#e2e8f0;
+    }
+    a{ color:inherit; text-decoration: none; }
+    a:hover{ text-decoration: underline; }
+    .container{ width:min(1120px,92vw); margin:0 auto; }
+
+    /* Header */
+    header{
+      position: sticky;
+      top:0;
+      z-index:50;
+      background: rgba(11,18,32,.78);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(148,163,184,.16);
+    }
+    .nav{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:14px 0;
+      gap:16px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      font-weight: 900;
+      letter-spacing: .2px;
+    }
+    .logo{
+      width:32px; height:32px; border-radius:12px;
+      background:
+        radial-gradient(10px 10px at 30% 30%, rgba(56,189,248,.9), transparent 60%),
+        radial-gradient(14px 14px at 80% 20%, rgba(34,197,94,.8), transparent 60%),
+        linear-gradient(135deg, rgba(56,189,248,.28), rgba(34,197,94,.22));
+      border: 1px solid rgba(148,163,184,.25);
+      box-shadow: 0 12px 40px rgba(2,6,23,.45);
+    }
+    nav{
+      display:flex;
+      align-items:center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px 14px;
+    }
+    nav a{
+      font-weight: 750;
+      font-size: 14px;
+      opacity: .9;
+    }
+    nav a:hover{ opacity:1; }
+
+    /* Buttons */
+    .btn{
+      display:inline-flex; align-items:center; justify-content:center;
+      padding:12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(226,232,240,.18);
+      background: rgba(2,6,23,.35);
+      color: rgba(226,232,240,.95);
+      font-weight: 850;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .06s ease, border-color .15s ease, opacity .15s ease;
+      text-decoration:none !important;
+    }
+    .btn:hover{ border-color: rgba(226,232,240,.32); }
+    .btn:active{ transform: translateY(1px); }
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(56,189,248,.95), rgba(34,197,94,.85));
+      border-color: transparent;
+      color: #071021;
+    }
+    .btn.small{ padding: 9px 12px; border-radius: 12px; font-size: 13px; }
+
+    /* Hero */
+    .hero{
+      padding: 76px 0 44px;
+      background:
+        radial-gradient(900px 420px at 15% 10%, rgba(56,189,248,.18) 0%, transparent 60%),
+        radial-gradient(750px 360px at 85% 0%, rgba(34,197,94,.16) 0%, transparent 55%),
+        radial-gradient(1000px 500px at 50% 110%, rgba(99,102,241,.10) 0%, transparent 60%);
+      border-bottom: 1px solid rgba(148,163,184,.14);
+    }
+    .hero-grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (max-width: 960px){
+      .hero-grid{ grid-template-columns: 1fr; }
+    }
+    .badge{
+      display:inline-flex; align-items:center; gap:10px;
+      padding:8px 12px;
+      border-radius:999px;
+      border: 1px solid rgba(148,163,184,.18);
+      background: rgba(2,6,23,.35);
+      color: rgba(226,232,240,.92);
+      font-weight:900;
+      font-size:12px;
+      letter-spacing:.12em;
+      text-transform: uppercase;
+    }
+    .pulse{
+      width:8px; height:8px; border-radius:999px;
+      background: rgba(34,197,94,.95);
+      box-shadow: 0 0 0 0 rgba(34,197,94,.6);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse{
+      0%{ box-shadow:0 0 0 0 rgba(34,197,94,.45); }
+      70%{ box-shadow:0 0 0 14px rgba(34,197,94,0); }
+      100%{ box-shadow:0 0 0 0 rgba(34,197,94,0); }
+    }
+    h1{
+      margin: 14px 0 12px;
+      font-size: clamp(34px, 4.4vw, 56px);
+      line-height: 1.05;
+      letter-spacing: -.03em;
+    }
+    .lead{
+      margin: 0 0 22px;
+      font-size: 18px;
+      color: rgba(226,232,240,.86);
+      max-width: 70ch;
+    }
+    .cta-row{
+      display:flex;
+      gap:12px;
+      flex-wrap: wrap;
+      align-items:center;
+      margin-top: 6px;
+    }
+    .pill-row{
+      display:flex;
+      gap:8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .pill{
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,.18);
+      background: rgba(2,6,23,.28);
+      color: rgba(226,232,240,.88);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .pill.accent{
+      border-color: rgba(56,189,248,.35);
+      background: rgba(56,189,248,.10);
+    }
+    .meta{
+      margin-top: 14px;
+      color: rgba(226,232,240,.68);
+      font-size: 13px;
+    }
+
+    /* Cards/sections */
+    section{ padding: 48px 0; }
+    .kicker{
+      font-size: 12px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: rgba(148,163,184,.9);
+      font-weight: 950;
+    }
+    .section-title{
+      font-size: 28px;
+      letter-spacing: -.02em;
+      margin: 10px 0 10px;
+    }
+    .section-sub{
+      margin:0 0 18px;
+      color: rgba(226,232,240,.78);
+      max-width: 82ch;
+    }
+    .grid-3{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 960px){
+      .grid-3{ grid-template-columns: 1fr; }
+    }
+    .feature{
+      background: rgba(2,6,23,.28);
+      border: 1px solid rgba(148,163,184,.16);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .feature h3, .feature h4{
+      margin: 8px 0 8px;
+      font-size: 18px;
+      letter-spacing: -.01em;
+    }
+    .feature p{ margin:0; color: rgba(226,232,240,.74); }
+    .muted{ color: rgba(226,232,240,.74); }
+    .divider{
+      height: 1px;
+      background: rgba(148,163,184,.14);
+      margin: 12px 0;
+    }
+
+    /* Side summary card */
+    .card{
+      background: rgba(2,6,23,.38);
+      border: 1px solid rgba(148,163,184,.18);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 18px 60px rgba(0,0,0,.35);
+    }
+    .stack{ display:grid; gap: 12px; }
+    .kv{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:10px;
+      align-items:center;
+      font-size: 13px;
+      color: rgba(226,232,240,.78);
+    }
+    .kv strong{ color: rgba(226,232,240,.94); }
+    .fineprint{ margin-top: 10px; font-size: 12px; color: rgba(226,232,240,.65); }
+
+    /* Packages */
+    .price{
+      font-size: 13px;
+      font-weight: 900;
+      color: rgba(226,232,240,.92);
+      opacity: .95;
+    }
+    ul.clean{
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: grid;
+      gap: 8px;
+    }
+    ul.clean li{
+      display:flex; gap:10px; align-items:flex-start;
+      color: rgba(226,232,240,.78);
+      font-size: 14px;
+    }
+    .check{
+      width: 18px; height: 18px; border-radius: 6px;
+      border: 1px solid rgba(148,163,184,.22);
+      background: rgba(34,197,94,.14);
+      flex: 0 0 auto;
+      position: relative;
+      top: 1px;
+    }
+    .check:after{
+      content:"";
+      position:absolute;
+      left: 5px; top: 3px;
+      width: 6px; height: 9px;
+      border-right: 2px solid rgba(34,197,94,.95);
+      border-bottom: 2px solid rgba(34,197,94,.95);
+      transform: rotate(40deg);
+    }
+
+    /* Steps (2-column blocks) */
+    .steps{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 10px;
+    }
+    @media (max-width: 960px){
+      .steps{ grid-template-columns: 1fr; }
+    }
+    .step{
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(148,163,184,.16);
+      background: rgba(2,6,23,.24);
+    }
+    .step strong{ display:block; margin-bottom: 6px; }
+
+    /* Footer */
+    footer{
+      border-top: 1px solid rgba(148,163,184,.14);
+      padding: 28px 0;
+      background: rgba(2,6,23,.45);
+      color: rgba(226,232,240,.72);
+      font-size: 14px;
+    }
+
+    /* Modal */
+    dialog{
+      width: min(620px, 92vw);
+      border: 1px solid rgba(148,163,184,.22);
+      border-radius: 18px;
+      padding: 0;
+      overflow: hidden;
+      background: rgba(2,6,23,.95);
+      color: rgba(226,232,240,.92);
+      box-shadow: 0 30px 90px rgba(0,0,0,.55);
+    }
+    dialog::backdrop{ background: rgba(0,0,0,.55); }
+    .modal-head{
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(148,163,184,.16);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      background: rgba(2,6,23,.75);
+    }
+    .modal-body{ padding: 16px; }
+    .modal-body label{
+      display:block;
+      font-size: 13px;
+      color: rgba(226,232,240,.78);
+      margin: 10px 0 6px;
+      font-weight: 800;
+    }
+    .modal-body input, .modal-body textarea, .modal-body select{
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(148,163,184,.22);
+      background: rgba(15,23,42,.55);
+      color: rgba(226,232,240,.92);
+      outline:none;
+      font-size: 15px;
+    }
+    .modal-body textarea{ min-height: 110px; resize: vertical; }
+    .modal-body input:focus, .modal-body textarea:focus, .modal-body select:focus{
+      border-color: rgba(56,189,248,.55);
+    }
+    .modal-actions{
+      display:flex;
+      gap: 10px;
+      justify-content:flex-end;
+      padding: 14px 16px;
+      border-top: 1px solid rgba(148,163,184,.16);
+      background: rgba(2,6,23,.75);
+    }
+    .x{
+      border:0;
+      background: transparent;
+      color: rgba(226,232,240,.92);
+      font-size: 22px;
+      line-height: 1;
+      cursor:pointer;
+      padding: 4px 8px;
+      border-radius: 10px;
+    }
+    .x:hover{ background: rgba(148,163,184,.12); }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top" aria-label="Cyberdef home">
+        <span class="logo" aria-hidden="true"></span>
+        <span>Cyberdef</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <a href="#services">Servizi</a>
+        <a href="#packages">Pacchetti</a>
+        <a href="#sizing">Sizing</a>
+        <a href="#nis2">NIS2</a>
+        <a href="#principles">Principi</a>
+        <a href="#approach">Approccio</a>
+        <a class="btn small" href="#contact" data-open-modal data-service="nis2">Valutazione gratuita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="badge"><span class="pulse" aria-hidden="true"></span> Detection • Hardening • Compliance</div>
+          <h1>Security platforms ingegnerizzate per visibilità, resilienza e NIS2.</h1>
+          <p class="lead">
+            Cyberdef progetta e implementa piattaforme di sicurezza operative: <strong>Wazuh SIEM</strong> per telemetria e detection,
+            <strong>Proxmox</strong> per virtualizzazione affidabile, <strong>Ubuntu Server 24.04</strong> per baseline hardened,
+            e <strong>CISO Assistant</strong> per governance ed evidence workflow.
+          </p>
+
+          <div class="cta-row">
+            <button class="btn primary" type="button" data-open-modal data-service="nis2">
+              Ottieni una valutazione NIS2 gratuita
+            </button>
+            <button class="btn" type="button" data-open-modal data-service="wazuh_sizing">
+              Richiedi Wazuh sizing
+            </button>
+          </div>
+
+          <div class="pill-row" aria-label="Highlights">
+            <span class="pill">Wazuh</span>
+            <span class="pill">Proxmox</span>
+            <span class="pill">Ubuntu Server 24.04</span>
+            <span class="pill">CISO Assistant</span>
+            <span class="pill accent">NIS2 Readiness</span>
+            <span class="pill">SOC Engineering</span>
+          </div>
+
+          <p class="meta">PMI & team tecnici • dashboard chiare • runbook e handover documentato</p>
+        </div>
+
+        <aside class="card" aria-label="Cyberdef summary">
+          <div class="stack">
+            <div>
+              <div class="kicker">In 48 ore</div>
+              <h3 style="margin:8px 0 6px; font-size:16px;">Cosa ricevi (gratis)</h3>
+              <p class="muted" style="margin:0;">
+                Call breve + checklist → action plan con priorità, rischi e roadmap (NIS2 readiness).
+              </p>
+              <p class="fineprint">
+                Nota: è una valutazione di readiness e piano d’azione, non una certificazione/audit ufficiale.
+              </p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="kv"><span>Focus</span><strong>Security Platform Engineering</strong></div>
+            <div class="kv"><span>SIEM</span><strong>Wazuh</strong></div>
+            <div class="kv"><span>Infra</span><strong>Proxmox + Ubuntu 24.04</strong></div>
+            <div class="kv"><span>GRC</span><strong>CISO Assistant</strong></div>
+
+            <div class="divider"></div>
+
+            <div>
+              <div class="kicker">Outcome</div>
+              <p class="muted" style="margin:6px 0 0;">
+                Meno blind spot, triage più veloce, evidenze tracciabili e una piattaforma che puoi operare davvero.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="services">
+      <div class="container">
+        <div class="kicker">Servizi</div>
+        <h2 class="section-title">Dal blueprint alla produzione</h2>
+        <p class="section-sub">
+          Interventi focalizzati o end-to-end. Sempre con documentazione, runbook, e impostazione “operator-first”.
+        </p>
+
+        <div class="grid-3">
+          <div class="feature">
+            <div class="kicker">Wazuh</div>
+            <h3>SIEM deployment & tuning</h3>
+            <p>Rollout agent, integrazione sorgenti, regole e riduzione rumore, dashboard operative, health checks.</p>
+            <div class="divider"></div>
+            <button class="btn small" type="button" data-open-modal data-service="wazuh">Parliamone</button>
+          </div>
+
+          <div class="feature">
+            <div class="kicker">Infrastructure</div>
+            <h3>Proxmox & Ubuntu hardening</h3>
+            <p>Baseline hardened, segmentazione, backup & restore testati, architetture resilienti e HA-ready.</p>
+            <div class="divider"></div>
+            <button class="btn small" type="button" data-open-modal data-service="proxmox">Parliamone</button>
+          </div>
+
+          <div class="feature">
+            <div class="kicker">SOC</div>
+            <h3>SOC engineering</h3>
+            <p>Triage workflow, playbook, incident process, dashboarding, metriche e governance tecnica.</p>
+            <div class="divider"></div>
+            <button class="btn small" type="button" data-open-modal data-service="soc_engineering">Parliamone</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="packages">
+      <div class="container">
+        <div class="kicker">Pacchetti</div>
+        <h2 class="section-title">Offerta chiara, crescita moderata</h2>
+        <p class="section-sub">
+          Tre livelli. Obiettivo: piattaforma stabile, scalabile e “operabile”. (Prezzi indicativi: dipende da fonti log, retention, HA.)
+        </p>
+
+        <div class="grid-3">
+          <div class="feature">
+            <div class="kicker">Foundation</div>
+            <h3>Piattaforma base</h3>
+            <div class="price">Range tipico: 8k–15k</div>
+            <ul class="clean">
+              <li><span class="check"></span><span>Wazuh deployment + dashboard base</span></li>
+              <li><span class="check"></span><span>Ubuntu 24.04 hardened baseline</span></li>
+              <li><span class="check"></span><span>Retention 90–180 giorni (dimensionata)</span></li>
+              <li><span class="check"></span><span>Backup strategy + test restore</span></li>
+              <li><span class="check"></span><span>Documentazione + handover</span></li>
+            </ul>
+            <div class="divider"></div>
+            <button class="btn small" type="button" data-open-modal data-service="foundation">Richiedi dettaglio</button>
+          </div>
+
+          <div class="feature" style="border-color: rgba(56,189,248,.28);">
+            <div class="kicker">Operational</div>
+            <h3>Piattaforma operativa</h3>
+            <div class="price">Range tipico: 15k–30k</div>
+            <ul class="clean">
+              <li><span class="check"></span><span>HA / replica planning + sizing</span></li>
+              <li><span class="check"></span><span>Noise reduction & tuning</span></li>
+              <li><span class="check"></span><span>Runbook, triage, playbook</span></li>
+              <li><span class="check"></span><span>Segmentazione & hardening avanzato</span></li>
+              <li><span class="check"></span><span>Capacity plan + roadmap</span></li>
+            </ul>
+            <div class="divider"></div>
+            <button class="btn small" type="button" data-open-modal data-service="operational">Richiedi dettaglio</button>
+          </div>
+
+          <div class="feature">
+            <div class="kicker">Compliance</div>
+            <h3>NIS2 readiness</h3>
+            <div class="price">Range tipico: 10k–25k</div>
+            <ul class="clean">
+              <li><span class="check"></span><span>Scoping + gap assessment</span></li>
+              <li><span class="check"></span><span>Controls mapping & evidence model</span></li>
+              <li><span class="check"></span><span>CISO Assistant workflow</span></li>
+              <li><span class="check"></span><span>Executive reporting</span></li>
+              <li><span class="check"></span><span>Quarterly review (opzionale)</span></li>
+            </ul>
+            <div class="divider"></div>
+            <button class="btn small" type="button" data-open-modal data-service="nis2">Valutazione gratuita</button>
+          </div>
+        </div>
+
+        <div class="steps" style="margin-top:14px;">
+          <div class="step">
+            <strong>Retainer (consigliato)</strong>
+            <div class="muted">Supporto engineering: tuning, health, upgrade planning, review periodiche.</div>
+          </div>
+          <div class="step">
+            <strong>Obiettivo</strong>
+            <div class="muted">Stabilità e miglioramento continuo, senza diventare un MSP “genericone”.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sizing">
+      <div class="container">
+        <div class="kicker">Service</div>
+        <h2 class="section-title">Wazuh SIEM sizing & capacity planning</h2>
+        <p class="section-sub">
+          Dimensioniamo correttamente la piattaforma prima del deployment: fonti log, retention, replica/HA, crescita e headroom.
+          Risultato: niente sorprese su storage e performance.
+        </p>
+
+        <div class="grid-3">
+          <div class="feature">
+            <div class="kicker">Sizing</div>
+            <h4>APS/EPS estimation</h4>
+            <p>Stima eventi/alert per sorgente (workstation, server, network device) e traduzione in compute.</p>
+          </div>
+          <div class="feature">
+            <div class="kicker">Storage</div>
+            <h4>Retention forecasting</h4>
+            <p>30/90/180/365 giorni con replica e headroom, più piano di crescita.</p>
+          </div>
+          <div class="feature">
+            <div class="kicker">Architecture</div>
+            <h4>Proxmox-ready layout</h4>
+            <p>Topologia VM (single, multi-node, HA), backup/restore, e runbook di esercizio.</p>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button class="btn primary" type="button" data-open-modal data-service="wazuh_sizing">
+            Richiedi sizing
+          </button>
+          <span class="muted" style="margin-left:10px; font-size: 13px;">Stima high-level gratuita su richiesta.</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="nis2">
+      <div class="container">
+        <div class="kicker">NIS2</div>
+        <h2 class="section-title">NIS2 readiness operativa (non slide)</h2>
+        <p class="section-sub">
+          Se sei soggetto a NIS2 (o non ne sei sicuro), ti aiutiamo a definire lo scope, colmare i gap e produrre evidenze
+          con workflow sostenibile.
+        </p>
+
+        <div class="grid-3">
+          <div class="feature">
+            <div class="kicker">Evaluate</div>
+            <h4>Valutazione gratuita</h4>
+            <p>Scoping + gap check ad alto livello → action plan e priorità.</p>
+          </div>
+          <div class="feature">
+            <div class="kicker">Implement</div>
+            <h4>Controls & evidence</h4>
+            <p>Hardening, logging, backup, incident process con evidenze tracciabili.</p>
+          </div>
+          <div class="feature">
+            <div class="kicker">Operate</div>
+            <h4>Continuous readiness</h4>
+            <p>Review periodiche, indicatori, dashboard e governance tecnica.</p>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button class="btn primary" type="button" data-open-modal data-service="nis2">
+            Valutazione NIS2 gratuita
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="principles">
+      <div class="container">
+        <div class="kicker">Principi</div>
+        <h2 class="section-title">Engineering principles</h2>
+        <p class="section-sub">
+          La differenza tra “installare” e “operare”: progettiamo per stabilità, manutenzione e outcome misurabili.
+        </p>
+
+        <div class="grid-3">
+          <div class="feature">
+            <div class="kicker">Operator-first</div>
+            <h4>Runbook e handover</h4>
+            <p>Ogni componente ha procedure di esercizio, troubleshooting e recovery.</p>
+          </div>
+          <div class="feature">
+            <div class="kicker">Noise reduction</div>
+            <h4>Qualità alert</h4>
+            <p>Meno alert inutili, più segnali utili: tuning, metriche, e priorità guidate dal rischio.</p>
+          </div>
+          <div class="feature">
+            <div class="kicker">Resilience</div>
+            <h4>Backup testati</h4>
+            <p>Backup senza restore non vale: test e procedure ripetibili.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="approach">
+      <div class="container">
+        <div class="kicker">Approccio</div>
+        <h2 class="section-title">Un flusso semplice, ripetibile</h2>
+        <p class="section-sub">
+          Zero “mistery work”: sai cosa facciamo, perché lo facciamo, e come mantenerlo dopo.
+        </p>
+
+        <div class="steps">
+          <div class="step">
+            <strong>1) Assess</strong>
+            <div class="muted">Sorgenti log, asset critici, posture, obiettivi e vincoli.</div>
+          </div>
+          <div class="step">
+            <strong>2) Design</strong>
+            <div class="muted">Architettura, sizing, retention, HA, controlli e data flow.</div>
+          </div>
+          <div class="step">
+            <strong>3) Implement</strong>
+            <div class="muted">Deploy, integrazione, dashboard, regole, backup e hardening.</div>
+          </div>
+          <div class="step">
+            <strong>4) Operate</strong>
+            <div class="muted">Runbook, tuning, review periodiche e capacity plan.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button class="btn" type="button" data-open-modal data-service="operational">Parliamo del tuo caso</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container" style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+      <span>© <span id="year"></span> Cyberdef</span>
+      <span>Wazuh • Proxmox • Ubuntu 24.04 • SOC Engineering • NIS2 Readiness</span>
+    </div>
+  </footer>
+
+  <!-- Contact Modal -->
+  <dialog id="contactModal" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <strong id="modalTitle">Contatta Cyberdef</strong>
+      <button class="x" type="button" id="closeModalBtn" aria-label="Close">×</button>
+    </div>
+
+    <form class="modal-body" id="contactForm" method="dialog">
+      <p class="muted" style="margin:0;">
+        Seleziona un servizio e inviaci il contesto. Ti rispondiamo con i prossimi step.
+      </p>
+
+      <label for="service">Servizio</label>
+      <select id="service" name="service" required>
+        <option value="nis2">Valutazione NIS2 gratuita</option>
+        <option value="wazuh_sizing">Wazuh sizing & capacity planning</option>
+        <option value="wazuh">Wazuh deployment & tuning</option>
+        <option value="soc_engineering">SOC engineering</option>
+        <option value="proxmox">Proxmox & Ubuntu 24.04 hardening</option>
+        <option value="ciso_assistant">CISO Assistant enablement</option>
+        <option value="foundation">Package: Foundation</option>
+        <option value="operational">Package: Operational</option>
+        <option value="other">Altro</option>
+      </select>
+
+      <label for="name">Nome</label>
+      <input id="name" name="name" type="text" placeholder="Il tuo nome" autocomplete="name" required />
+
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required />
+
+      <label for="companySize">Dimensione azienda</label>
+      <select id="companySize" name="companySize" required>
+        <option value="" selected disabled>Seleziona…</option>
+        <option>1–10</option>
+        <option>11–50</option>
+        <option>51–250</option>
+        <option>250+</option>
+      </select>
+
+      <label for="message">Contesto</label>
+      <textarea id="message" name="message"
+        placeholder="Esempio: non so se NIS2 si applica; voglio sizing Wazuh per 180 giorni con replica; Proxmox hardening; baseline Ubuntu 24.04..."
+        required></textarea>
+
+      <div class="modal-actions">
+        <button class="btn" type="button" id="cancelBtn">Annulla</button>
+        <button class="btn primary" type="submit">Invia</button>
+      </div>
+
+      <p class="fineprint" id="serviceHint">
+        Nota: la valutazione NIS2 è un readiness check e action plan, non una certificazione/audit ufficiale.
+      </p>
+    </form>
+  </dialog>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    const modal = document.getElementById("contactModal");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const form = document.getElementById("contactForm");
+
+    const serviceSelect = document.getElementById("service");
+    const serviceHint = document.getElementById("serviceHint");
+
+    function setHint(service) {
+      const hints = {
+        nis2: "Nota: la valutazione NIS2 è un readiness check e action plan, non una certificazione/audit ufficiale.",
+        wazuh_sizing: "Suggerimento: includi endpoint per tipologia, giorni retention, replica/HA, e principali fonti log.",
+        wazuh: "Suggerimento: includi numero agent, fonti log (AD, firewall, VPN, server), e pain point (rumore, drop, dashboard).",
+        soc_engineering: "Suggerimento: indica processo attuale (se esiste), tempi di risposta attesi, e chi gestisce la triage.",
+        proxmox: "Suggerimento: indica numero nodi, storage, backup, segmentazione, e requisiti di disponibilità.",
+        ciso_assistant: "Suggerimento: indica framework/controlli target e come gestisci evidenze e asset inventory.",
+        foundation: "Suggerimento: descrivi l’infrastruttura attuale e l’obiettivo (visibilità, baseline, retention).",
+        operational: "Suggerimento: descrivi volumi, HA, integrazioni, e obiettivi di riduzione rumore / tempi triage.",
+        other: "Descrivi obiettivo, vincoli e timeline."
+      };
+      serviceHint.textContent = hints[service] || hints.other;
+    }
+
+    function openModal(prefillService) {
+      if (prefillService) {
+        serviceSelect.value = prefillService;
+      }
+      setHint(serviceSelect.value);
+      if (typeof modal.showModal === "function") modal.showModal();
+      else alert("Il tuo browser non supporta <dialog>. Usa un browser moderno.");
+    }
+
+    function closeModal() {
+      if (modal.open) modal.close();
+    }
+
+    document.querySelectorAll("[data-open-modal]").forEach(el => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        const svc = el.getAttribute("data-service") || serviceSelect.value;
+        openModal(svc);
+      });
+    });
+
+    serviceSelect.addEventListener("change", () => setHint(serviceSelect.value));
+    closeModalBtn.addEventListener("click", closeModal);
+    cancelBtn.addEventListener("click", closeModal);
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const payload = {
+        service: serviceSelect.value,
+        name: document.getElementById("name").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        companySize: document.getElementById("companySize").value,
+        message: document.getElementById("message").value.trim(),
+      };
+
+      if (!payload.service || !payload.name || !payload.email || !payload.companySize || !payload.message) return;
+
+      // TODO: collega al backend (Django/Node/etc.)
+      // fetch("/api/leads/", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)})
+
+      alert("Richiesta ricevuta (demo). Ti risponderemo a: " + payload.email);
+      form.reset();
+      setHint(serviceSelect.value);
+      closeModal();
+    });
+
+    setHint(serviceSelect.value);
+  </script>
+</body>
+</html>
